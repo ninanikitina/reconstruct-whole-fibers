@@ -8,19 +8,38 @@ import os
 from types import SimpleNamespace
 from pathlib import Path
 import csv
+import glob
+import argparse
 
 from afilament.objects.CellAnalyser import CellAnalyser
 from afilament.objects.Parameters import ImgResolution, CellsImg
 from afilament.objects import Utils
 
-def main():
 
-    # Specify image numbers to be analyzed
-    img_nums = range(0, 9)
+def parse_arguments():
+    parser = argparse.ArgumentParser(description="Cell Analysis Script")
+    parser.add_argument('img_path', type=str, nargs='?', default=None, help='Path to the confocal image file')
+    args = parser.parse_args()
+    return args.img_path
+
+def load_config(config_path, img_path=None):
+    with open(config_path, "r") as f:
+        config = json.load(f, object_hook=lambda d: SimpleNamespace(**d))
+    if img_path:
+        config.confocal_img = img_path
+    return config
+
+def main():
+    img_path = parse_arguments()
+    config = load_config("config.json", img_path)
+    imgs_folder_name = os.path.basename(config.confocal_img)
+    config.imgs_objects = os.path.join(config.imgs_objects, imgs_folder_name)
+    fiber_min_for_recalc = config.fiber_min_threshold_microns
+
 
     # Set RECALCULATE to True to re-run analysis on all images
     # Set RECALCULATE to False to load previously analyzed data
-    RECALCULATE = False
+    RECALCULATE = True
 
     # Start Java virtual machine for Bioformats library
     javabridge.start_vm(class_path=bioformats.JARS)
@@ -29,15 +48,11 @@ def main():
     # There are some outputs for example "nuc area verification" or "cell_img_objects", that should be saved when we
     start = time.time()
 
-    # Load JSON configuration file.
-    with open("config.json", "r") as f:
-        config = json.load(f, object_hook=lambda d: SimpleNamespace(**d))
-    fiber_min_for_recalc = config.fiber_min_threshold_microns
-
     # Set up logging to record errors
     logging.basicConfig(filename='myapp.log', level=logging.DEBUG,
                         format='%(asctime)s %(levelname)s %(name)s %(message)s')
     logger = logging.getLogger(__name__)
+
 
 
     if RECALCULATE:
@@ -47,7 +62,7 @@ def main():
 
         Utils.prepare_folder(config.imgs_objects)
         # Analyze each specified image and store cell data in all_cells list
-        for img_num in img_nums:
+        for img_num, czi_file in enumerate(glob.glob(os.path.join(config.confocal_img, '*.czi'))):
             try:
                 cells, img_name = analyser.analyze_img(img_num)
 
@@ -87,28 +102,6 @@ def main():
         if img_path.suffix == ".pickle":
             cells_img = pickle.load(open(img_path, "rb"))
 
-
-
-            # #############################FOR DEBUGGING##################################
-            # cell = cells_img.cells[1]
-            # dic = {}
-            # for i, fiber in enumerate(cell.actin_total.fibers_list):
-            #     dic[i] = fiber.length
-            #
-            # # Define output CSV path
-            # output_folder = r"C:\Users\nnina\Desktop\Mit Test"
-            # os.makedirs(output_folder, exist_ok=True)
-            # filename = os.path.join(output_folder, "temp2.csv")
-            #
-            # # Write to CSV file
-            # with open(filename, mode='w', newline='') as file:
-            #     writer = csv.writer(file)
-            #     writer.writerow(["Fiber Index", "Length (µm)"])
-            #     for index, length in dic.items():
-            #         writer.writerow([index, length])
-            #
-            # print(f"Fiber lengths saved to {filename}")
-            # ############################################################################
 
             #Need to be updated based on data saved in img object, since theoreticaly it can be different for each img
             #So we do not save it in config and analyser respectfully

@@ -14,21 +14,6 @@ from afilament.objects import Contour
 from afilament.objects.Cell import Cell
 from afilament.objects.Parameters import UnetParam
 
-temp_folders = {
-    "raw": '../afilament/temp/czi_layers',
-    "cut_out_nuc": '../afilament/temp/actin_and_nucleus_layers',
-    "actin_xsection": '../afilament/temp/actin_layers',
-    "actin_xsection_unet": '../afilament/temp/actin_layers_unet',
-    "nucleous_xsection": '../afilament/temp/nucleus_layers',
-    "nucleous_xsection_unet": '../afilament/temp/nucleus_layers_unet',
-    "actin_mask": '../afilament/temp/actin_mask',
-    "nucleus_mask": '../afilament/temp/nucleus_mask',
-    "nucleus_top_mask": '../afilament/temp/nucleus_top_mask',
-    "nucleus_top_img": '../afilament/temp/nucleus_top_img',
-    "nuclei_top_masks": '../afilament/temp/nuclei_top_masks',
-}
-
-
 
 class CellAnalyser(object):
     def __init__(self, config):
@@ -57,21 +42,43 @@ class CellAnalyser(object):
         self.mask_whole_cell_nuclei_path = config.mask_whole_cell_nuclei
         self.total_img_number = 0
         self.total_cells_number = 0
-        self.output_data_folders = self.get_analysis_data_folders(config.output_analysis_path,
-                                                                  config.output_verification_path)
 
+        confocal_dir_name = Path(self.confocal_path).stem
+        self.output_data_folder = config.output_analysis_path + f"/{confocal_dir_name}"
+
+        self.output_data_folders = self.get_analysis_data_folders(config.output_analysis_path,
+                                                                  config.output_verification_path, confocal_dir_name)
+
+        self.temp_folders = {
+            "raw": f'../afilament/temp/{confocal_dir_name}/czi_layers',
+            "cut_out_nuc": f'../afilament/temp/{confocal_dir_name}/actin_and_nucleus_layers',
+            "actin_xsection": f'../afilament/temp/{confocal_dir_name}/actin_layers',
+            "actin_xsection_unet": f'../afilament/temp/{confocal_dir_name}/actin_layers_unet',
+            "nucleous_xsection": f'../afilament/temp/{confocal_dir_name}/nucleus_layers',
+            "nucleous_xsection_unet": f'../afilament/temp/{confocal_dir_name}/nucleus_layers_unet',
+            "actin_mask": f'../afilament/temp/{confocal_dir_name}/actin_mask',
+            "nucleus_mask": f'../afilament/temp/{confocal_dir_name}/nucleus_mask',
+            "nucleus_top_mask": f'../afilament/temp/{confocal_dir_name}/nucleus_top_mask',
+            "nucleus_top_img": f'../afilament/temp/{confocal_dir_name}/nucleus_top_img',
+            "nuclei_top_masks": f'../afilament/temp/{confocal_dir_name}/nuclei_top_masks',
+        }
+
+
+        for folder in self.temp_folders.values():
+            Utils.prepare_folder(folder)
 
         for folder in self.output_data_folders.values():
             Utils.prepare_folder(folder)
 
-    def get_analysis_data_folders(self, output_analysis_path, output_verification_path):
+    def get_analysis_data_folders(self, output_analysis_path, output_verification_path, confocal_dir_name):
         output_data_folders = {
-            "area_ver": output_verification_path + "/nuc_area_verification",
-            "actin_stat": output_analysis_path + '/actin_stat',
-            "analysis": output_analysis_path + '/agg_stat',
-            "middle_xsection": output_verification_path + "/middle_xsection",
-            "rotatation_verification": output_verification_path + "/rotatation_verification",
+            "area_ver": f"{output_verification_path}/{confocal_dir_name}" + "/nuc_area_verification",
+            "actin_stat": f"{output_analysis_path}/{confocal_dir_name}"+ '/actin_stat',
+            "analysis": f"{output_analysis_path}/{confocal_dir_name}"+ '/agg_stat',
+            "middle_xsection": f"{output_verification_path}/{confocal_dir_name}"+ "/middle_xsection",
+            "rotatation_verification": f"{output_verification_path}/{confocal_dir_name}" + "/rotatation_verification",
         }
+
         return output_data_folders
 
 
@@ -98,12 +105,12 @@ class CellAnalyser(object):
         """
         Save nucleus area verificatin imagies. This function is helpful to verify different settings
         """
-        for folder in temp_folders.values():
+        for folder in self.temp_folders.values():
             Utils.prepare_folder(folder)
 
         reader = ConfocalImgReader(self.confocal_path, self.nucleus_channel, self.actin_channel, img_num)
-        reader.read(temp_folders["raw"], "whole")
-        Utils.get_nuclei_masks(temp_folders, self.output_data_folders,
+        reader.read(self.temp_folders["raw"], "whole")
+        Utils.get_nuclei_masks(self.temp_folders, self.output_data_folders,
                                reader.image_path, self.nuc_theshold, self.nuc_area_min_pixels_num,
                                self.find_biggest_mode, img_num, self.norm_th_nuc, self.unet_parm)
 
@@ -117,14 +124,14 @@ class CellAnalyser(object):
         self.total_img_number += 1
 
         # To be able visually to verify intermediate steps the program keeps transitional images and all statistic data in the temp folder.
-        for folder in temp_folders.values():
+        for folder in self.temp_folders.values():
             Utils.prepare_folder(folder)
 
         # Step 1: Read confocal microscope image, save images in png 8 bit. Since there are
         # computational power limitations our Unet works only with 8-bit images.
         reader = ConfocalImgReader(self.confocal_path, self.nucleus_channel, self.actin_channel, img_num)
         self.img_resolution = reader.img_resolution
-        reader.read(temp_folders["raw"], "whole")
+        reader.read(self.temp_folders["raw"], "whole")
         img_name = Path(reader.image_path).name.split(".")[0]
 
         mask_whole_cell_actin = cv2.imread(
@@ -253,14 +260,14 @@ class CellAnalyser(object):
 
         """
         # To be able visually to verify intermediate steps the program keeps transitional images and all statistic data in the temp folder.
-        for folder in temp_folders.values():
+        for folder in self.temp_folders.values():
             Utils.prepare_folder(folder)
 
         print(f"\n Analyse {part} fibers of the cell # {cell.number}")
         # Step 1: Read confocal microscope image, save images in png 8 bit. Since there are
         # computational power limitations our Unet works only with 8-bit images.
         self.img_resolution = reader.img_resolution
-        reader.read(temp_folders["raw"], part)
+        reader.read(self.temp_folders["raw"], part)
 
         print("\nGenerate xsection images...")
         # Step 2: Cut out this nucleus mask area from all image slices.
@@ -268,8 +275,8 @@ class CellAnalyser(object):
         mask_whole_cell = mask_whole_cell//255
 
         if part == "whole":
-            Utils.сut_out_mask(nucleus_mask, temp_folders["raw"], temp_folders["cut_out_nuc"], 'nucleus')
-        Utils.сut_out_mask(mask_whole_cell, temp_folders["raw"], temp_folders["cut_out_nuc"], 'actin')
+            Utils.сut_out_mask(nucleus_mask, self.temp_folders["raw"], self.temp_folders["cut_out_nuc"], 'nucleus')
+        Utils.сut_out_mask(mask_whole_cell, self.temp_folders["raw"], self.temp_folders["cut_out_nuc"], 'actin')
 
         # Step 3: Find rotation angle and keep produced by rotation algorithm images (max_progection_img, hough_lines_img)
         # for further visual verification.
@@ -288,7 +295,7 @@ class CellAnalyser(object):
         ######### UNCOMMENT LATER ######################################
 
         if part == "whole":
-            cell.analyze_nucleus(cnt_extremes, temp_folders, self.unet_parm, self.img_resolution,
+            cell.analyze_nucleus(cnt_extremes, self.temp_folders, self.unet_parm, self.img_resolution,
                                  self.output_data_folders["analysis"], self.norm_th_nuc, nucleus_mask)
 
         ######### UNCOMMENT LATER ######################################
@@ -301,7 +308,7 @@ class CellAnalyser(object):
         #     We still need to run an analysis of all layers. It helps us not to cut fiber in the middle.
         #     But decide if fiber is "cap" or "bottom" based on the mean of z  of each individual fiber.
         actin_cnt_extremes = Contour.get_cnt_extremes(Contour.get_mask_cnt(mask_whole_cell))
-        cell.analyze_whole_actin_fibers(actin_cnt_extremes, temp_folders,
+        cell.analyze_whole_actin_fibers(actin_cnt_extremes, self.temp_folders,
                                              self.unet_parm, part, self.fiber_min_thr_microns,
                                              self.img_resolution, self.is_plot_fibers,
                                              self.is_connect_fibers, self.fiber_joint_angle,
@@ -502,7 +509,8 @@ class CellAnalyser(object):
                           "Nucleus_total_intensity", "Total_fiber_num", "Cap_fiber_num", "Bottom_fiber_num",
                           "Total_fiber_volume, cubic_micrometre",
                           "Cap_fiber_volume, cubic_micrometre", "Bottom_fiber_volume, cubic_micrometre",
-                          "Total_fiber_length, micrometre", "Cap_fiber_length, micrometre", "Bottom_fiber_length, micrometre",
+                          "Total_fiber_length, micrometre",
+                          "Cap_fiber_length, micrometre", "Bottom_fiber_length, micrometre",
                           "Fiber_intensity_whole",
                           "Fiber_intensity_cap", "Fiber_intensity_bottom",
                           "F-actin_signal_intensity_whole",

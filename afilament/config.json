@@ -1,7 +1,7 @@
 {
-  "confocal_img": "C:\\Users\\nnina\\Documents\\BioLab_C\\Img_C\\2025.05.15_mit_5-12-24-LSM\\LSM",
-  "mask_whole_cell_actin": "C:\\Users\\nnina\\Desktop\\mit_mask",
-  "mask_whole_cell_nuclei": "C:\\Users\\nnina\\Desktop\\nuc_mask",
+  "confocal_img": "C:\\Users\\nnina\\Desktop\\TEST-TEST\\test_img",
+  "mask_whole_cell_actin": "C:\\Users\\nnina\\Desktop\\TEST-TEST\\actin_mask",
+  "mask_whole_cell_nuclei": "C:\\Users\\nnina\\Desktop\\TEST-TEST\\nuc_mask",
 
   "output_analysis_path": "../afilament/analysis_data",
   "output_verification_path": "../afilament/verification_data",
@@ -22,8 +22,8 @@
   "is_separate_cap_bottom": false,
   "cap_bottom_ratio": 0.4,
 
-  "norm_th_nuc": 5000,
-  "norm_th_actin": 1500,
+  "norm_th_nuc": 2000,
+  "norm_th_actin": 7000,
   "find_biggest_mode": "unet",
   "nuc_theshold": 40,
   "nuc_area_min_pixels_num": 5000,
