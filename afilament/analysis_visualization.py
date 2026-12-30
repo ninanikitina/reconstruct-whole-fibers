@@ -259,11 +259,11 @@ def visualise_nucleus(afilament_folder_path, image_index, cell_index):
 
 
 if __name__ == '__main__':
-    afilament_folder_path = r"C:\Users\nnina\Desktop\Mit Test\img_obj_for_comparison\img_objects_99.5"
+    afilament_folder_path = r"D:\BioLab\scr_3.0\afilament\img_objects\2026.10.27_Vimentine_antibody_test"
 
-    image_index = 0
-    cell_index = 1
-    min_fiber_thr_microns = 0.5
+    image_index = 1
+    cell_index = 2
+    min_fiber_thr_microns = 1
     node_actin_len_th = 2
     show_branching_nodes = True
     structure = StructureOptions.TOTAL

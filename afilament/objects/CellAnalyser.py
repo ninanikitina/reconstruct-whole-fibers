@@ -313,7 +313,7 @@ class CellAnalyser(object):
                                              self.img_resolution, self.is_plot_fibers,
                                              self.is_connect_fibers, self.fiber_joint_angle,
                                              self.fiber_joint_distance, self.cap_bottom_ratio,
-                                             self.norm_th_actin)
+                                             self.norm_th_actin, self.is_auto_normalize)
         reader.close()
         return nucleus_mask
 

@@ -183,7 +183,7 @@ class Fibers(object):
 
         return rotated_max_projection, mid_cut_img
 
-    def reconstruct_whole_actin(self, cnt_extremes, folders, unet_parm, resolution, norm_th_actin):
+    def reconstruct_whole_actin(self, cnt_extremes, folders, unet_parm, resolution, norm_th_actin, is_auto_normalized):
         def pad_and_split_array(array, pad_value):
             pad_size_x = (0, -array.shape[0] % pad_value) if array.shape[0] % pad_value != 0 else (0, 0)
             pad_size_y = (0, -array.shape[1] % pad_value) if array.shape[1] % pad_value != 0 else (0, 0)
@@ -239,17 +239,16 @@ class Fibers(object):
         actin_3d_img, rotated_max_projection = Utils.get_3D(folders["cut_out_nuc"], "actin")
         #TO-DO change actin-3d_image so it will have only area within cnt_extremes on x,y
 
-
-        ########## START OF AUTO NORMALIZATION OF ACTIN #################
-        #Find actin_3d_img max projection
-        max_projection = np.max(actin_3d_img, axis=2)
-        # Flatten image to 1D for percentile computation
-        flat_img = max_projection.flatten()
-        # Compute percentiles
-        v_max = int(np.percentile(flat_img, 99.5))
-        print(f"Actin threshold = {v_max}")
-
-        ### AND OF AUTO NORMALIZATION OF ACTIN #################
+        if is_auto_normalized:
+            ########## START OF AUTO NORMALIZATION OF ACTIN #################
+            #Find actin_3d_img max projection
+            max_projection = np.max(actin_3d_img, axis=2)
+            # Flatten image to 1D for percentile computation
+            flat_img = max_projection.flatten()
+            # Compute percentiles
+            norm_th_actin = int(np.percentile(flat_img, 99.5))
+            print(f"Actin threshold = {norm_th_actin}")
+            ### AND OF AUTO NORMALIZATION OF ACTIN #################
 
         # Extract x and y ranges for slicing
         left, right = cnt_extremes.left[0], cnt_extremes.right[0]
@@ -260,7 +259,7 @@ class Fibers(object):
         actin_3d_img_roi = actin_3d_img[top:bottom + 1, left:right + 1, :]
 
         chunks = pad_and_split_array(actin_3d_img_roi, 512)
-        fibers_3D_mask_chunks, fibers_3D_img_chunks, mid_cut_img_list = process_chunks(chunks, folders, unet_parm, norm_th_actin=v_max)
+        fibers_3D_mask_chunks, fibers_3D_img_chunks, mid_cut_img_list = process_chunks(chunks, folders, unet_parm, norm_th_actin=norm_th_actin)
         combined_fibers_3D_mask = combine_chunks(fibers_3D_mask_chunks)
         combined_fibers_3D_img = combine_chunks(fibers_3D_img_chunks)
         combined_mid_cut_img = np.concatenate(mid_cut_img_list, axis=1)

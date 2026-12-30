@@ -1,7 +1,7 @@
 {
-  "confocal_img": "C:\\Users\\nnina\\Desktop\\TEST-TEST\\test_img",
-  "mask_whole_cell_actin": "C:\\Users\\nnina\\Desktop\\TEST-TEST\\actin_mask",
-  "mask_whole_cell_nuclei": "C:\\Users\\nnina\\Desktop\\TEST-TEST\\nuc_mask",
+  "confocal_img": "D:\\BioLab\\img\\Confocal_img\\2026.10.27_Vimentine_antibody_test",
+  "mask_whole_cell_actin": "D:\\BioLab\\img\\temp\\vimentin_masks\\vimentin",
+  "mask_whole_cell_nuclei": "D:\\BioLab\\img\\temp\\vimentin_masks\\nucleus",
 
   "output_analysis_path": "../afilament/analysis_data",
   "output_verification_path": "../afilament/verification_data",
@@ -17,19 +17,19 @@
 
   "is_plot_fibers": false,
   "is_plot_nodes": false,
-  "is_auto_normalized": false,
+  "is_auto_normalized": true,
   "is_connect_fibers": false,
   "is_separate_cap_bottom": false,
   "cap_bottom_ratio": 0.4,
 
-  "norm_th_nuc": 2000,
-  "norm_th_actin": 7000,
+  "norm_th_nuc": 30000,
+  "norm_th_actin": 30000,
   "find_biggest_mode": "unet",
   "nuc_theshold": 40,
   "nuc_area_min_pixels_num": 5000,
 
   "fiber_joint_angle": 10,
   "fiber_joint_distance": 50,
-  "fiber_min_threshold_microns": 1,
+  "fiber_min_threshold_microns": 3,
   "node_actin_len_th": 2
 }

@@ -106,6 +106,7 @@ def find_max_projection(input_folder, identifier, norm_th, show_img=False):
     for img_path in glob.glob(os.path.join(input_folder, "*_" + identifier + "_*.png")):
         layer = int(img_path.rsplit(".", 1)[0].rsplit("_", 1)[1])
         object_img = cv2.imread(img_path, cv2.IMREAD_ANYDEPTH)
+
         object_img = np.clip(object_img, 0, norm_th)
         object_img_8bit = np.uint8(object_img / norm_th * 255)
         object_layers.append([object_img_8bit, layer])
@@ -119,6 +120,24 @@ def find_max_projection(input_folder, identifier, norm_th, show_img=False):
         cv2.waitKey()
     return max_projection_origin_size, max_progection_unet_size
 
+
+
+def find_max_projection_histogram_based(input_folder, identifier, percentile=99.5):
+    paths = glob.glob(os.path.join(input_folder, f"*_{identifier}_*.png"))
+    if not paths: raise ValueError("No images found")
+    pairs = []
+    for p in paths:
+        layer = int(os.path.splitext(p)[0].rsplit("_", 1)[1])
+        img = cv2.imread(p, cv2.IMREAD_UNCHANGED)
+        if img is None: continue
+        if img.ndim == 3: img = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+        pairs.append((layer, img))
+    pairs.sort(key=lambda x: x[0])
+    stack = np.stack([im for _, im in pairs], 0)          # (Z,H,W)
+    mp = stack.max(0).astype(np.float32)                   # max-projection
+    cap = float(np.percentile(mp, percentile)) or float(mp.max() or 1.0)
+    out = np.clip(mp, 0, cap) / cap * 255.0
+    return out.astype(np.uint8), mp
 
 def find_rotation_angle(input_folder, norm_th_actin, rotation_trh=50):
     """

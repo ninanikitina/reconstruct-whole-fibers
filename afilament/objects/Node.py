@@ -6,7 +6,7 @@ from termcolor import colored, cprint
 
 from afilament.objects.SingleFiber import SingleFiber
 
-reference_xsection_um = 200
+reference_xsection_um = 1000
 
 class Node:
 
